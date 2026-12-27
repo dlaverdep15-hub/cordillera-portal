@@ -1,0 +1,61 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest==9.2.0 pip-audit==2.10.1
+      - run: python -m pytest -q
+      - run: pip-audit -r requirements.txt
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install checkov==3.4.17
+      - run: checkov -d . --framework dockerfile github_actions secrets --skip-download --quiet --skip-path .claude
+
+  image:
+    needs: [test, security]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construir
+        run: docker build -t portal:ci .
+      - name: La imagen arranca como usuario sin privilegios
+        run: test "$(docker run --rm portal:ci id -u)" = "10001"
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.SA_PORTAL }}
+      - name: Publicar e informar el digest
+        if: github.ref == 'refs/heads/main'
+        env:
+          REPO: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cp-portal/portal
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag portal:ci "$REPO:$GITHUB_SHA"
+          docker push "$REPO:$GITHUB_SHA"
+          digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$REPO:$GITHUB_SHA")"
+          {
+            echo "Abre un PR en cordillera-infra con:"
+            echo "\`app_image = \"$digest\"\`"
+          } >> "$GITHUB_STEP_SUMMARY"

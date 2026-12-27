@@ -1,7 +1,7 @@
 ## 1. Aplicación
 
-- [ ] 1.1 Sesión y rutas protegidas. Verificar: pruebas de acceso anónimo y bloqueo.
-- [ ] 1.2 Carga con validación y CSRF. Verificar: pruebas con PDF válido, falso y grande.
+- [x] 1.1 Sesión y rutas protegidas. Verificar: pruebas de acceso anónimo y bloqueo.
+- [x] 1.2 Carga con validación y CSRF. Verificar: pruebas con PDF válido, falso y grande.
 
 ## 2. Entrega
 
