@@ -10,3 +10,10 @@ Las pantallas de ingreso y carga SHALL verse sin desplazamiento horizontal desde
 #### Scenario: Error de ingreso
 - **WHEN** las credenciales son incorrectas
 - **THEN** el mensaje aparece junto al formulario y se anuncia como alerta
+
+### Requirement: Ilustración completa en celular
+La ilustración del ingreso SHALL mostrarse sin recortes entre 360 y 820 px de ancho.
+
+#### Scenario: Celular ancho
+- **WHEN** se abre el ingreso a 500 px
+- **THEN** se ven las cimas y el sol completos
