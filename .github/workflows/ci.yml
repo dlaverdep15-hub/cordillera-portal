@@ -16,18 +16,16 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt pytest==9.2.0 pip-audit==2.10.1
+      - name: Lint y formato
+        run: |
+          pip install ruff==0.15.0
+          ruff check app tests scripts
+          ruff format --check app tests scripts
       - run: python -m pytest -q
       - run: pip-audit -r requirements.txt
 
   security:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - run: pip install checkov==3.4.17
-      - run: checkov -d . --framework dockerfile github_actions secrets --skip-download --quiet --skip-path .claude
+    uses: ./.github/workflows/_security.yml
 
   image:
     needs: [test, security]
@@ -39,6 +37,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Construir
         run: docker build -t portal:ci .
+      - name: Trivy sobre la imagen
+        env:
+          TRIVY_VERSION: 0.76.2
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/trivy_${TRIVY_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 portal:ci
       - name: La imagen arranca como usuario sin privilegios
         run: test "$(docker run --rm portal:ci id -u)" = "10001"
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0

@@ -34,22 +34,34 @@ def bucket():
 
 @pytest.fixture
 def client(bucket):
-    app = create_app({"ana": generate_password_hash(PASSWORD)}, "llave-de-prueba", bucket, secure_cookie=False)
+    app = create_app(
+        {"ana": generate_password_hash(PASSWORD)},
+        "llave-de-prueba",
+        bucket,
+        secure_cookie=False,
+    )
     return app.test_client()
 
 
 def csrf(client, path="/login"):
-    return re.search(r'name="csrf" value="([^"]+)"', client.get(path).get_data(as_text=True)).group(1)
+    return re.search(
+        r'name="csrf" value="([^"]+)"', client.get(path).get_data(as_text=True)
+    ).group(1)
 
 
 def login(client, password=PASSWORD):
-    return client.post("/login", data={"usuario": "ana", "clave": password, "csrf": csrf(client)})
+    return client.post(
+        "/login", data={"usuario": "ana", "clave": password, "csrf": csrf(client)}
+    )
 
 
 def upload(client, content, token=None):
     token = token or csrf(client, "/")
-    return client.post("/", data={"csrf": token, "archivo": (io.BytesIO(content), "a.pdf")},
-                       content_type="multipart/form-data")
+    return client.post(
+        "/",
+        data={"csrf": token, "archivo": (io.BytesIO(content), "a.pdf")},
+        content_type="multipart/form-data",
+    )
 
 
 def test_health_es_publico(client):

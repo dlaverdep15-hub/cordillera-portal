@@ -1,4 +1,5 @@
 """Arranque en la VM: lee la configuración de Secret Manager con la identidad del servidor."""
+
 import json
 import os
 
