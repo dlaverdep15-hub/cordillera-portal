@@ -1,15 +1,13 @@
-<!doctype html>
-<html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ingresar · Comprobantes</title>
-<style>body{font-family:system-ui,sans-serif;max-width:24rem;margin:4rem auto;padding:0 1rem}input,button{display:block;width:100%;padding:.6rem;margin:.4rem 0;box-sizing:border-box}.error{color:#b00020}</style></head>
-<body>
-<h1>Cordillera Pagos</h1>
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% extends "base.html" %}
+{% block title %}Ingresar{% endblock %}
+{% block content %}
+<h1>Ingresa a tu cuenta</h1>
+<p class="ayuda">Accede para cargar tus comprobantes en PDF.</p>
+{% if error %}<p class="aviso error" role="alert">{{ error }}</p>{% endif %}
 <form method="post">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <label>Usuario<input name="usuario" autocomplete="username" required></label>
+  <label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
   <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
   <button>Ingresar</button>
 </form>
-</body>
-</html>
+{% endblock %}
