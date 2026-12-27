@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Proyecto: Portal autenticado para cargar comprobantes PDF (extra de demostración).
+  Tecnologías: Python, Flask, Docker, Cloud Storage, GitHub Actions con OIDC.
+  Reglas:
+    - Toda ruta salvo /health y /login exige sesión autenticada.
+    - La aplicación nunca borra ni sobrescribe objetos.
+    - Sin secretos ni datos reales en el repositorio.
+skillsScope: project
+
+rules:
+  proposal:
+    - Declarar qué queda fuera de alcance.
+  specs:
+    - Cada requisito tiene al menos un escenario verificable.
+  design:
+    - Registrar supuestos, alternativas descartadas y riesgos.
+  tasks:
+    - Cada tarea dice cómo se verifica.
