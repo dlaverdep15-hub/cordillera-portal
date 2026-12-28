@@ -1,5 +1,6 @@
 """Portal de carga de comprobantes (extra de demostración)."""
 
+import hashlib
 import hmac
 import secrets
 import time
@@ -16,7 +17,7 @@ BLOCK_SECONDS = 300
 _DUMMY_HASH = generate_password_hash(secrets.token_hex(16))
 
 
-def create_app(users, session_key, bucket, secure_cookie=True):
+def create_app(users, session_key, bucket, secure_cookie=True, record_upload=None):
     """users: {usuario: hash}; bucket: objeto con la interfaz de google.cloud.storage.Bucket."""
     app = Flask(__name__)
     app.config.update(
@@ -113,10 +114,25 @@ def create_app(users, session_key, bucket, secure_cookie=True):
             ), 400
         name = f"comprobantes/{datetime.now(timezone.utc):%Y/%m}/{uuid.uuid4()}.pdf"
         blob = bucket.blob(name)
-        blob.metadata = {"subido_por": session["user"]}
+        original = file.filename.replace("\\", "/").rsplit("/", 1)[-1][:200]
+        blob.metadata = {"subido_por": session["user"], "nombre_original": original}
         blob.upload_from_string(
             data, content_type="application/pdf", if_generation_match=0
         )
+        entry = {
+            "evento": "comprobante_cargado",
+            "usuario": session["user"],
+            "nombre_original": original,
+            "objeto": f"{getattr(bucket, 'name', '')}/{name}",
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        if record_upload:
+            try:
+                record_upload(entry)
+            except Exception:
+                # El comprobante ya es inmutable: no se le puede decir al usuario que falló.
+                app.logger.exception("No se pudo registrar la carga de %s", name)
         return render_template("upload.html", saved=name)
 
     return app

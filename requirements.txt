@@ -4,3 +4,4 @@ gunicorn==27.0.1
 google-auth==2.63.7
 google-cloud-storage==3.18.2
 google-cloud-secret-manager==2.34.0
+google-cloud-logging==3.17.3
