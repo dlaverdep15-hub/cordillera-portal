@@ -101,3 +101,37 @@ def test_sin_csrf(client, bucket):
     login(client)
     assert upload(client, b"%PDF-1.7", token="otro").status_code == 400
     assert not bucket.objects
+
+
+def test_cada_carga_deja_registro_con_usuario_y_nombre(bucket):
+    records = []
+    app = create_app(
+        {"ana": generate_password_hash(PASSWORD)},
+        "llave-de-prueba",
+        bucket,
+        secure_cookie=False,
+        record_upload=records.append,
+    )
+    client = app.test_client()
+    login(client)
+    assert upload(client, b"%PDF-1.7 prueba").status_code == 200
+    entry = records[0]
+    assert (entry["usuario"], entry["nombre_original"]) == ("ana", "a.pdf")
+    assert len(entry["sha256"]) == 64 and entry["objeto"].endswith(".pdf")
+
+
+def test_si_el_registro_falla_la_carga_se_confirma(bucket):
+    def broken(_):
+        raise RuntimeError("sin logging")
+
+    app = create_app(
+        {"ana": generate_password_hash(PASSWORD)},
+        "llave-de-prueba",
+        bucket,
+        secure_cookie=False,
+        record_upload=broken,
+    )
+    client = app.test_client()
+    login(client)
+    assert upload(client, b"%PDF-1.7 prueba").status_code == 200
+    assert len(bucket.objects) == 1
