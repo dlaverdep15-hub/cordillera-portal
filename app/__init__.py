@@ -119,16 +119,14 @@ def create_app(users, session_key, bucket, secure_cookie=True, record_upload=Non
         blob.upload_from_string(
             data, content_type="application/pdf", if_generation_match=0
         )
-        entry = (
-            {
-                "evento": "comprobante_cargado",
-                "usuario": session["user"],
-                "nombre_original": original,
-                "objeto": f"{getattr(bucket, 'name', '')}/{name}",
-                "bytes": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
-            }
-        )
+        entry = {
+            "evento": "comprobante_cargado",
+            "usuario": session["user"],
+            "nombre_original": original,
+            "objeto": f"{getattr(bucket, 'name', '')}/{name}",
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
         if record_upload:
             try:
                 record_upload(entry)
